@@ -13,7 +13,7 @@ A self-contained study site for a World History course. It turns the course's st
   - "Not correctly related"
   - Matching
   - Timeline questions (dates and events from the course timelines)
-- **Final Exam** — covers note packet pages 1–80. Practice sets are coming soon.
+- **Final Exam** — covers note packet pages 1–80: Non-Comprehensive, Comprehensive and Worldview practice sets. The Worldview sets drill the 10 one-word worksheet answers, typed in all lowercase with no punctuation.
 - **Instant feedback** — answers are marked right or wrong as you go, with progress shown for each set.
 - **Keeps your place** — a set in progress is saved on your device, so a refresh or a closed tab does not start it over. A **Continue** card on the menu takes you back to it, and the phone's Back button goes up one screen instead of leaving the site. **Reset this set** under the card clears the saved place, so the set starts from the beginning.
 - **Settings** — light / dark color theme, highlighter style, and reading options such as text size.
@@ -54,7 +54,7 @@ This gives new questions their key, tidies the file, and reports problems such a
 A few things worth knowing:
 
 - **Sections.** The top of `questions.js` lists the sections shown on the front page (`SECTIONS`): the badge, name, pages line and note for each. A set belongs to a section when its `"sec"` is exactly the same as that section's `"key"`. The badge, name and note may contain simple HTML such as `<b>` or `&amp;`. Add `"shuffle":true` to a section to always mix its question order.
-- **Exact fill-ins.** A fill-in answer is normally marked generously: capitals, punctuation, "the" and "BC" are ignored. Add `"exact":true` to a fill-in question when only the word itself, spelled correctly, should count (capitals still do not matter).
+- **Exact fill-ins.** A fill-in answer is normally marked generously: capitals, punctuation, "the" and "BC" are ignored. Add `"exact":true` to a fill-in question when only the word itself, spelled correctly, should count (capitals still do not matter). Add `"lower":true` as well when it must be typed exactly as the answer, in all lowercase with no punctuation (the Worldview sets).
 - **Sources.** You can add `"src":["line from the guide", …]` to a question to record where it came from. `--fix` moves it to `tools/sources.json`, so it is kept but never downloaded by students.
 
 ## Publishing an update

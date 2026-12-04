@@ -244,8 +244,8 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 51;
-const APP_UPDATED = '2026-11-20';
+const APP_VERSION = 52;
+const APP_UPDATED = '2026-12-04';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
 const APP_VERSION_LABEL = APP_VERSION + '.' + String((Math.imul(APP_VERSION, 2654435761) >>> 0) % 99 + 1).padStart(2, '0');
@@ -463,8 +463,10 @@ function norm(s){
 }
 /* A fill-in is normally marked generously: capitals, punctuation, "the" and "BC" are ignored, and a short answer that
    contains the right word counts. A question with "exact": true must be typed as the word itself, spelled correctly
-   (capitals still do not matter). */
+   (capitals still do not matter). A question with "lower": true as well must be typed exactly as the answer, in all
+   lowercase with no punctuation, as the Worldview section of the final requires. */
 function fillOK(q, val){
+  if(q.lower){ const v = String(val).trim(); return !!v && q.acc.includes(v); }
   if(q.exact){ const v = String(val).trim().replace(/\s+/g, ' ').toLowerCase(); return !!v && q.acc.some(a => String(a).trim().replace(/\s+/g, ' ').toLowerCase() === v); }
   const n = norm(val);
   if(!n) return false;
@@ -751,7 +753,8 @@ function renderQ(){
   }
   if(fb){
     h += '<div class="fb ' + (fb.ok ? 'ok' : 'no') + '" tabindex="-1"><b>' + (fb.ok ? 'Correct' : 'Not quite') + '</b>' +
-      (fb.ok ? '' : '<div class="ans">Correct answer: ' + esc(ansText(q, S.oo[idx])) + '</div>') + '</div>' +
+      (fb.ok ? '' : '<div class="ans">Correct answer: ' + esc(ansText(q, S.oo[idx])) + '</div>' +
+        (q.lower && fillOK({t: 'fill', acc: q.acc, exact: true}, fb.given) ? '<div class="ans">Right word, but on the exam it must be all lowercase with no punctuation.</div>' : '')) + '</div>' +
       (PREF.guide ? whyHtml(q, S.oo[idx]) : '') +
       '<button class="btn primary block next" data-act="next">' + (S.pos + 1 < n ? 'Next question' : 'See results') + '</button>' +
       '<div style="text-align:center"><button class="link" data-act="report">Report a problem with this question</button></div>';

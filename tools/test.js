@@ -27,6 +27,11 @@ module.exports = function(root, DATA){
   same('exact: extra words', F.fillOK(exact, 'the theism'), false);
   same('exact: misspelled', F.fillOK(exact, 'Theizm'), false);
   same('exact: empty', F.fillOK(exact, ''), false);
+  const lower = {t: 'fill', acc: ['sovereignty'], shown: 'sovereignty', exact: true, lower: true};
+  same('lower: the word', F.fillOK(lower, ' sovereignty '), true);
+  same('lower: a capital letter', F.fillOK(lower, 'Sovereignty'), false);
+  same('lower: punctuation', F.fillOK(lower, 'sovereignty.'), false);
+  same('lower: misspelled', F.fillOK(lower, 'soverignty'), false);
   same('not exact: extra words are fine', F.fillOK({t: 'fill', acc: ['Theism'], shown: 'Theism'}, 'the theism'), true);
 
   /* The "Correct answer" line. */

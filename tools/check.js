@@ -74,6 +74,7 @@ DATA.forEach(z => {
       if(!Array.isArray(q.acc) || !q.acc.length || !q.shown) errors.push(where + ': needs "acc" and "shown"');
     } else errors.push(where + ': unknown type "' + q.t + '"');
     if('exact' in q && (q.t !== 'fill' || q.exact !== true)) errors.push(where + ': "exact" is only for fill-in questions, written as "exact":true');
+    if('lower' in q && (!q.exact || q.lower !== true || q.acc.some(a => a !== a.toLowerCase().replace(/[^a-z0-9 ]/g, '')))) errors.push(where + ': "lower" is only for "exact" fill-ins, written as "lower":true, with answers in lowercase and no punctuation');
     if('items' in q && (!Array.isArray(q.items) || q.items.length < 2 || q.items.length % 2)) errors.push(where + ': a matching table needs an even number of "items" (left, right, left, right…)');
     if(q.img && !fs.existsSync(path.join(root, 'maps', q.img + '.jpg'))) errors.push(where + ': missing image maps/' + q.img + '.jpg');
     if(!q.k){
