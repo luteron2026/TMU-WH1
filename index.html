@@ -252,7 +252,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 61;
+const APP_VERSION = 62;
 const APP_UPDATED = '2026-12-14';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -821,6 +821,17 @@ function missedHtml(q, oo, given){
   return h + whyHtml(q, oo) + '</div>';
 }
 
+/* One-time ask for suggestions after a finished set. Closing it or opening the form hides it for three weeks. */
+const NUDGE_KEY = 'wh1_nudge_v1', NUDGE_GAP = 21 * 24 * 3600 * 1000;
+function nudgeDue(){ try{ const t = +localStorage.getItem(NUDGE_KEY) || 0; return !t || Date.now() - t > NUDGE_GAP; }catch(e){ return false; } }
+function nudgeDone(){ try{ localStorage.setItem(NUDGE_KEY, String(Date.now())); }catch(e){} }
+function nudgeHtml(){
+  return '<div id="nudge" role="dialog" aria-label="Suggestions" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:616px;margin:0 auto;padding:14px 14px 10px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--accent);box-shadow:0 6px 24px rgba(0,0,0,.18)">' +
+    '<div style="font-family:var(--display);font-weight:700;margin-bottom:4px">Got a suggestion?</div>' +
+    '<div style="font-size:.9375rem;line-height:1.4">Found a mistake or have an idea to make this better? It takes under a minute.</div>' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button class="link" data-act="nudgeclose">Not now</button><button class="btn primary" data-act="nudgego" style="min-height:44px">Send a suggestion</button></div></div>';
+}
+
 function renderResults(){
   VIEW = 'res';
   const z = DATA[S.qi];
@@ -846,6 +857,7 @@ function renderResults(){
     '<button class="btn block" data-act="retake">Retake this exam</button>' +
     (S.qi < DATA.length - 1 && DATA[S.qi + 1].sec === DATA[S.qi].sec ? '<button class="btn block" data-act="nextquiz">Next: ' + esc(DATA[S.qi + 1].lab) + '</button>' : '') +
     '<button class="btn block" data-act="menu">Back to ' + SECS[SECI].name + ' sets</button></div>';
+  if(S.full && nudgeDue()) h += nudgeHtml();
   app.innerHTML = h;
   window.scrollTo(0, 0);
 }
@@ -918,6 +930,8 @@ app.addEventListener('click', e => {
   else if(a === 'retry') startQuiz(S.qi, S.order.filter(i => !S.res[i]));
   else if(a === 'retake') startQuiz(S.qi);
   else if(a === 'nextquiz'){ gcSet(DATA[S.qi + 1]); startQuiz(S.qi + 1); }
+  else if(a === 'nudgeclose'){ nudgeDone(); const n = document.getElementById('nudge'); if(n) n.remove(); }
+  else if(a === 'nudgego'){ nudgeDone(); hpush('sug', {ret: 'menu'}); renderSuggest(null, 'menu'); }
   else if(a === 'suggest'){ hpush('sug', {ret: 'menu'}); renderSuggest(null, 'menu'); }
   else if(a === 'report'){
     const z = DATA[S.qi], idx = S.order[S.pos], q = z.qs[idx];
