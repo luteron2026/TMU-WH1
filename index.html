@@ -252,7 +252,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 const APP_UPDATED = '2026-12-14';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -840,6 +840,7 @@ function renderResults(){
   } else {
     h += '<div class="menu-note" style="margin-top:16px">Perfect run. Nothing to review.</div>';
   }
+  h += '<div style="text-align:center;margin-top:16px">Spot anything off in this set? <button class="link" data-act="suggest">Tell us</button></div>';
   h += '<div class="actions">' +
     (missed.length ? '<button class="btn primary block" data-act="retry">Retry missed (' + missed.length + ')</button>' : '') +
     '<button class="btn block" data-act="retake">Retake this exam</button>' +
