@@ -87,6 +87,14 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .card.seccard .t{font-size:1.3125rem}
 .sec{margin:30px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--accent);font-family:var(--display);font-size:1.0625rem;font-weight:700;line-height:1.3}
 .sec:first-of-type{margin-top:18px}
+.grpbox{margin:10px 0;border:1px solid var(--line,rgba(128,128,128,.35));border-radius:12px;overflow:hidden}
+.grpbox>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-family:var(--display);font-size:0.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grpbox>summary::-webkit-details-marker{display:none}
+.grpbox>summary::before{content:'▸';margin-right:8px;transition:transform .15s}
+.grpbox[open]>summary::before{transform:rotate(90deg)}
+.grpbox>summary .gn{flex:1}
+.grpbox>summary .gc{font-weight:600;letter-spacing:0;text-transform:none}
+.grpbox .gbody{padding:0 10px 6px}
 .grp{margin:18px 0 6px;font-family:var(--display);font-size:0.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .menu-note{margin:14px 0 6px;padding:12px 14px;border-radius:var(--r2);background:var(--hl);border:1px solid var(--hl-line);font-size:0.90625rem;font-family:var(--serif);line-height:1.5}
 .card{display:flex;gap:16px;align-items:center;width:100%;text-align:left;margin-top:10px;padding:14px 16px 14px 12px;min-height:84px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--card)}
@@ -244,7 +252,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 const APP_UPDATED = '2026-12-14';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -449,6 +457,7 @@ function setPref(k, v){
 
 let S = {qi:0, order:[], pos:0, res:{}, given:{}, oo:{}, full:true, fb:null};
 let VIEW = 'menu', RET = 'menu', CTX = null, FROM_SECRET = false;
+const OPENGRP = {}; /* which quiz groups the student opened this visit; every group starts closed */
 const CATS = ['Wrong or unclear question','Not in my highlights','Typo','Idea or feature','Other'];
 
 /* ===== ANSWER CHECKING AND GUIDE NOTES =====
@@ -641,11 +650,17 @@ function renderMenu(){
       h += '<button class="card" data-act="missed" data-s="' + SECI + '" data-g="' + gi + '"><span class="num sm">R</span><span><div class="t">' + nm + ' missed questions</div><div class="s">Only the ones you got wrong in ' + nm + '</div><div class="m">Leaves the list after you get it right twice</div></span><span class="chip">' + mk + '</span></button>';
     });
     if(anyMk) h += '<div style="text-align:right;margin:-6px 0 6px"><button class="link" data-act="missedreset" data-s="' + SECI + '">Reset missed questions</button></div>';
-    let lastGrp = '';
+    let lastGrp = null, open = false;
+    const closeGrp = () => { if(open){ h += '</div></details>'; open = false; } };
     DATA.forEach((z, i) => {
       if(z.sec !== sc.key) return;
       const b = best[z.id];
-      if(z.grp && z.grp !== lastGrp){ lastGrp = z.grp; h += '<h3 class="grp">' + esc(z.grp) + '</h3>'; }
+      if(z.grp && z.grp !== lastGrp){
+        closeGrp(); lastGrp = z.grp;
+        const gs = DATA.filter(x => x.sec === sc.key && x.grp === z.grp), tr = gs.filter(x => best[x.id]).length;
+        h += '<details class="grpbox" data-gk="' + esc(sc.key + '|' + z.grp) + '"' + (OPENGRP[sc.key + '|' + z.grp] ? ' open' : '') + '><summary><span class="gn">' + esc(z.grp) + '</span><span class="gc">' + gs.length + (gs.length === 1 ? ' set' : ' sets') + (tr ? ' · ' + tr + ' tried' : '') + '</span></summary><div class="gbody">';
+        open = true;
+      }
       if(z.soon){
         h += '<div class="card" style="opacity:.7"><span class="num">' + z.num + '</span><span><div class="t">' + esc(z.title) + '</div><div class="s">' + esc(z.sub) + '</div><div class="m">Questions coming soon</div></span><span class="chip">Coming soon</span></div>';
         return;
@@ -657,6 +672,7 @@ function renderMenu(){
         (b ? '<span class="chip">Best ' + b.score + '/' + b.total + '</span>' : '') +
         '</button>';
     });
+    closeGrp();
   }
   app.innerHTML = h;
   window.scrollTo(0, 0);
@@ -860,6 +876,7 @@ function focusHead(){
 }
 /* ---------- EVENTS ---------- */
 let tapN = 0, tapT = 0;
+app.addEventListener('toggle', e => { const d = e.target; if(d && d.classList && d.classList.contains('grpbox')) OPENGRP[d.getAttribute('data-gk')] = d.open; }, true);
 app.addEventListener('click', e => {
   if(e.target && e.target.id === 'secret'){
     const now = Date.now(); tapN = (now - tapT < 2000) ? tapN + 1 : 1; tapT = now;
