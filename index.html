@@ -888,9 +888,9 @@ function missedHtml(q, oo, given){
   return h + whyHtml(q, oo) + '</div>';
 }
 
-/* One-time ask for suggestions after a finished set. Closing it or opening the form hides it for three weeks. */
-const NUDGE_KEY = 'wh1_nudge_v1', NUDGE_GAP = 21 * 24 * 3600 * 1000;
-function nudgeDue(){ try{ const t = +localStorage.getItem(NUDGE_KEY) || 0; return !t || Date.now() - t > NUDGE_GAP; }catch(e){ return false; } }
+/* One-time ask for suggestions after a finished set. Closing it or opening the form hides it for a week. */
+const NUDGE_KEY = 'wh1_nudge_v1', NUDGE_GAP = 7 * 24 * 3600 * 1000;
+function nudgeDue(){ try{ if(/[?&]nudge=1\b/.test(location.search)) return true; const t = +localStorage.getItem(NUDGE_KEY) || 0; return !t || Date.now() - t > NUDGE_GAP; }catch(e){ return false; } }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.getElementById('nudge')) document.querySelector('[data-act=nudgeclose]').click(); });
 function nudgeDone(){ try{ localStorage.setItem(NUDGE_KEY, String(Date.now())); }catch(e){} }
 function nudgeHtml(){
