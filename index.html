@@ -257,7 +257,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 71;
+const APP_VERSION = 72;
 const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -564,9 +564,28 @@ function gPairRows(q){
   }
   return rows.length === q.o.length - 1 ? rows : null;
 }
+/* Owners the guide gives in plain sentences rather than as "term -- phrase" pairs, each read against the guide. */
+const G_EXTRA = [
+  ['became the international language of the Near East', 'Aramaic'],
+  ['the idea (implied) that law is above the king', 'The Magna Carta'],
+  ['settled the Massachusetts Bay Colony', 'Puritans'],
+  ['identified with Muhammad’s cousin/son-in-law Ali (4th Caliph)', 'The Shiah (aka Shiites)'],
+  ['established in northern Asia Minor by Osman I', 'The Ottoman Empire'],
+  ['counseled “know yourself” & “the unexamined life is not worth living”', 'Socrates'],
+  ['denouncing the ignorance/idleness of monks', 'Erasmus of Rotterdam'],
+  ['a money economy', 'The Byzantine Empire'],
+  ['the Bible as the sole authority', 'The Protestant movement'],
+  ['of all believers', 'Priesthood'],
+  ['has NO gods', 'Buddhism'],
+  ['became predominantly Protestant', 'Northern Europe'],
+  ['moved the capital from Medina to Damascus', 'Umayyad (Omayyad) Muslim dynasty'],
+  ['capital is moved from Damascus to Baghdad', 'Abbasid Muslim Dynasty'],
+  ['by coughing or sneezing', 'Pneumonic']
+];
 function gBuildOwners(list){
   const map = {};
   const add = (z, x) => { const key = gKey(z); if(!key || !x) return; const a = map[key] = map[key] || []; if(a.indexOf(x) < 0) a.push(x); };
+  G_EXTRA.forEach(e => add(e[0], e[1]));
   (list || []).forEach(zz => (zz.qs || []).forEach(q => {
     try{
       const rows = gPairRows(q);
