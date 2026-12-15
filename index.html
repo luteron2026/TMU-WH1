@@ -257,7 +257,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 69;
+const APP_VERSION = 70;
 const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -580,12 +580,19 @@ function gBuildOwners(list){
 let gOwnerMap = null;
 function gOwnersOf(z, x){
   if(!gOwnerMap) gOwnerMap = gBuildOwners(typeof DATA !== 'undefined' ? DATA : []);
-  return (gOwnerMap[gKey(z)] || []).filter(n => n !== x);
+  const key = gKey(z);
+  let who = gOwnerMap[key] || [];
+  /* The same fact worded a little differently elsewhere, e.g. “Prince of Humanists” inside “Dutch scholar referred to as the “Prince of Humanists””. */
+  if(!who.filter(n => n !== x).length && key.length >= 14){
+    who = [];
+    Object.keys(gOwnerMap).forEach(k => { if(k !== key && (k.indexOf(key) >= 0 || (k.length >= 14 && key.indexOf(k) >= 0))) gOwnerMap[k].forEach(n => { if(who.indexOf(n) < 0) who.push(n); }); });
+  }
+  return who.filter(n => n !== x && !who.some(o => o !== n && o !== x && o.indexOf(n) >= 0));
 }
 function gAlso(p){
   const who = gOwnersOf(p.z, p.x).slice(0, 3);
   if(!who.length) return '';
-  return '<div class="gwho"><span class="gl">That one belongs to</span> <b>' + who.map(esc).join('</b>, <b>') + '</b><div class="gq">“' + esc(p.z) + '”</div></div>';
+  return '<div class="gwho"><span class="gl">That one belongs to</span> <b>' + who.map(esc).join('</b>, <b>') + '</b><div class="gq">' + (/^“/.test(p.z) ? esc(p.z) : '“' + esc(p.z) + '”') + '</div></div>';
 }
 function whyBody(q, oo){
   const w = q.why || '';
