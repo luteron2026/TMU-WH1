@@ -255,7 +255,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 67;
+const APP_VERSION = 68;
 const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -548,18 +548,49 @@ function gPair(q, k, text){
   if(at < 0) return {x, z, y: null};
   return {x, z, y: rest.slice(0, at).replace(/(,”|”,)$/, '')};
 }
-function gPairBad(p){ return '<b>' + esc(p.x) + '</b> — <s>' + esc(p.z) + '</s><div class="gfix"><span class="gl">Goes with</span> <b>' + esc(p.y) + '</b></div>'; }
+function gPairBad(p){ return '<b>' + esc(p.x) + '</b> — <s>' + esc(p.z) + '</s><div class="gfix"><span class="gl">Goes with</span> <b>' + esc(p.y) + '</b></div>' + gAlso(p); }
+/* Who or what a phrase belongs to, learned from every pair and match in every question: the wrong half of a
+   "not correctly related" pair is usually the right half of another term, and the note says which one. */
+function gPairRows(q){
+  const w = q.why || '', re = /([A-D]): (NOT related|related)\. ([\s\S]*?)(?= [A-D]: (?:NOT related|related)\. |$)/g, rows = [];
+  if(q.t !== 'mc' || !Array.isArray(q.o) || !/^A: (NOT related|related)\. /.test(w)) return null;
+  let m;
+  while((m = re.exec(w))){
+    const k = 'ABCD'.indexOf(m[1]), p = gPair(q, k, m[3]);
+    if(!p || (m[2] !== 'related' && !p.y)) return null;
+    rows.push({k, bad: m[2] !== 'related', p});
+  }
+  return rows.length === q.o.length - 1 ? rows : null;
+}
+function gBuildOwners(list){
+  const map = {};
+  const add = (z, x) => { const key = gKey(z); if(!key || !x) return; const a = map[key] = map[key] || []; if(a.indexOf(x) < 0) a.push(x); };
+  (list || []).forEach(zz => (zz.qs || []).forEach(q => {
+    try{
+      const rows = gPairRows(q);
+      if(rows) rows.forEach(r => add(r.bad ? r.p.y : r.p.z, r.p.x));
+      const m = q.items && /Correct matches: ([\s\S]*)$/.exec(q.why || '');
+      if(m) gNoDot(m[1]).split('; ').forEach(t => { const p = t.split(' → '); if(p.length === 2) add(p[1], p[0]); });
+    }catch(e){}
+  }));
+  return map;
+}
+let gOwnerMap = null;
+function gOwnersOf(z, x){
+  if(!gOwnerMap) gOwnerMap = gBuildOwners(typeof DATA !== 'undefined' ? DATA : []);
+  return (gOwnerMap[gKey(z)] || []).filter(n => n !== x);
+}
+function gAlso(p){
+  const who = gOwnersOf(p.z, p.x).slice(0, 3);
+  if(!who.length) return '';
+  return '<div class="gfix">“' + esc(p.z) + '” <span class="gl">goes with</span> <b>' + who.map(esc).join('</b>, <b>') + '</b></div>';
+}
 function whyBody(q, oo){
   const w = q.why || '';
   let m;
   if(q.t === 'mc' && /^A: (NOT related|related)\. /.test(w)){
-    const re = /([A-D]): (NOT related|related)\. ([\s\S]*?)(?= [A-D]: (?:NOT related|related)\. |$)/g, rows = [];
-    while((m = re.exec(w))){
-      const k = 'ABCD'.indexOf(m[1]), p = gPair(q, k, m[3]);
-      if(!p || (m[2] !== 'related' && !p.y)) return null;
-      rows.push({k, pos: oo ? oo.indexOf(k) : k, bad: m[2] !== 'related', p});
-    }
-    if(rows.length !== q.o.length - 1) return null;
+    const rows = (gPairRows(q) || []).map(r => ({k: r.k, pos: oo ? oo.indexOf(r.k) : r.k, bad: r.bad, p: r.p}));
+    if(!rows.length) return null;
     rows.sort((a, b) => a.pos - b.pos);
     return '<ul class="glist">' + rows.map(r => gRow(r.bad ? 'no' : 'ok', gLetter(q, oo, r.k), r.bad ? gPairBad(r.p) : '<b>' + esc(r.p.x) + '</b> — ' + esc(r.p.z))).join('') + '</ul>';
   }
