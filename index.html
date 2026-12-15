@@ -252,8 +252,8 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 62;
-const APP_UPDATED = '2026-12-14';
+const APP_VERSION = 63;
+const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
 const APP_VERSION_LABEL = APP_VERSION + '.' + String((Math.imul(APP_VERSION, 2654435761) >>> 0) % 99 + 1).padStart(2, '0');
@@ -974,13 +974,13 @@ function renderSuggest(ctx, ret){
     '<div class="qcard"><p class="q" style="font-size:17px">Found a wrong answer, a question that isn’t in your highlights, or have an idea?</p>';
   if(CTX){ h += '<div class="ctx"><b>' + esc(ctxLabel(CTX)) + '</b><br>' + esc(CTX.q) + '</div>'; }
   h += '<label class="lbl" for="sg-cat">Type</label><select id="sg-cat" class="field">' +
-    CATS.map((c, i) => '<option' + ((CTX && i === 0) ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    CATS.map((c, i) => '<option' + ((CTX ? i === 0 : i === CATS.length - 1) ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
     '<label class="lbl" for="sg-text">Your note</label><textarea id="sg-text" class="field" maxlength="1000" placeholder="What should be fixed or added?"></textarea>' +
     '<label class="lbl" for="sg-name">Name (optional)</label><input id="sg-name" class="field" maxlength="40" autocomplete="off" placeholder="Leave blank to stay anonymous">' +
     '<input id="sg-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">' +
     '<div id="sg-status" class="status" role="status"></div>';
   if(ok){
-    h += '<button class="btn primary block" id="sg-send" data-act="sugsend">Send suggestion</button>' +
+    h += '<button class="btn primary block" id="sg-send" data-act="sugsend">Send note</button>' +
       '<div style="text-align:center"><button class="link" data-act="sugcopy">Copy note instead</button></div>';
   } else {
     h += '<button class="btn primary block" data-act="sugcopy">Copy note to send directly</button>' +
@@ -1001,7 +1001,7 @@ function buildItem(){
 function thanksScreen(){
   VIEW = 'sug';
   app.innerHTML = '<div class="top"><button class="btn" data-act="sugback">← Back</button><div class="ttl">Suggestions</div></div>' +
-    '<div class="qcard score"><div class="big">✓</div><div class="pct">Thanks. Your suggestion was sent.</div></div>' +
+    '<div class="qcard score"><div class="big">✓</div><div class="pct">Thanks. Your note was sent.</div></div>' +
     '<div class="actions"><button class="btn primary block" data-act="sugback">' + (RET === 'q' ? 'Back to the question' : 'Back to menu') + '</button></div>';
   window.scrollTo(0, 0);
 }
