@@ -257,7 +257,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 70;
+const APP_VERSION = 71;
 const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
@@ -587,12 +587,17 @@ function gOwnersOf(z, x){
     who = [];
     Object.keys(gOwnerMap).forEach(k => { if(k !== key && (k.indexOf(key) >= 0 || (k.length >= 14 && key.indexOf(k) >= 0))) gOwnerMap[k].forEach(n => { if(who.indexOf(n) < 0) who.push(n); }); });
   }
-  return who.filter(n => n !== x && !who.some(o => o !== n && o !== x && o.indexOf(n) >= 0));
+  return who.filter(n => n !== x && x.indexOf(n) < 0 && n.indexOf(x) < 0 && !who.some(o => o !== n && o !== x && o.indexOf(n) >= 0));
 }
 function gAlso(p){
   const who = gOwnersOf(p.z, p.x).slice(0, 3);
   if(!who.length) return '';
   return '<div class="gwho"><span class="gl">That one belongs to</span> <b>' + who.map(esc).join('</b>, <b>') + '</b><div class="gq">' + (/^“/.test(p.z) ? esc(p.z) : '“' + esc(p.z) + '”') + '</div></div>';
+}
+/* A false "Term – phrase" statement: say who the phrase really belongs to. */
+function gDashAlso(text){
+  const m = /^(.+?) [–-]{1,2} (.+)$/.exec(text || '');
+  return m ? gAlso({x: m[1], z: m[2]}) : '';
 }
 function whyBody(q, oo){
   const w = q.why || '';
@@ -628,7 +633,7 @@ function whyBody(q, oo){
   if(q.t === 'tf' && (m = /^False\. The (?:study )?guide says: ([\s\S]*)$/.exec(w)))
     return '<p><span class="gl">The guide says</span> ' + markDiff(m[1], q.q) + '</p>';
   if(q.t === 'mc' && q.a < q.o.length - 1 && (m = /^(?:“[\s\S]*” is the false one\. )?The (?:study )?guide says: ([\s\S]*)$/.exec(w)))
-    return '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), '<s>' + esc(q.o[q.a]) + '</s><div class="gfix"><span class="gl">The guide says</span> ' + markDiff(m[1], q.o[q.a]) + '</div>') + '</ul>';
+    return '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), '<s>' + esc(q.o[q.a]) + '</s><div class="gfix"><span class="gl">The guide says</span> ' + markDiff(m[1], q.o[q.a]) + '</div>' + gDashAlso(q.o[q.a])) + '</ul>';
   return null;
 }
 function whyHtml(q, oo, label){
