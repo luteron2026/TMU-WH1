@@ -252,8 +252,8 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 62;
-const APP_UPDATED = '2026-12-14';
+const APP_VERSION = 63;
+const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
 const APP_VERSION_LABEL = APP_VERSION + '.' + String((Math.imul(APP_VERSION, 2654435761) >>> 0) % 99 + 1).padStart(2, '0');
@@ -824,12 +824,14 @@ function missedHtml(q, oo, given){
 /* One-time ask for suggestions after a finished set. Closing it or opening the form hides it for three weeks. */
 const NUDGE_KEY = 'wh1_nudge_v1', NUDGE_GAP = 21 * 24 * 3600 * 1000;
 function nudgeDue(){ try{ const t = +localStorage.getItem(NUDGE_KEY) || 0; return !t || Date.now() - t > NUDGE_GAP; }catch(e){ return false; } }
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.getElementById('nudge')) document.querySelector('[data-act=nudgeclose]').click(); });
 function nudgeDone(){ try{ localStorage.setItem(NUDGE_KEY, String(Date.now())); }catch(e){} }
 function nudgeHtml(){
-  return '<div id="nudge" role="dialog" aria-label="Suggestions" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:616px;margin:0 auto;padding:14px 14px 10px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--accent);box-shadow:0 6px 24px rgba(0,0,0,.18)">' +
-    '<div style="font-family:var(--display);font-weight:700;margin-bottom:4px">Got a suggestion?</div>' +
-    '<div style="font-size:.9375rem;line-height:1.4">Found a mistake or have an idea to make this better? It takes under a minute.</div>' +
-    '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button class="link" data-act="nudgeclose">Not now</button><button class="btn primary" data-act="nudgego" style="min-height:44px">Send a suggestion</button></div></div>';
+  return '<div id="nudge" role="dialog" aria-modal="true" aria-labelledby="nudge-t" style="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px">' +
+    '<div style="width:100%;max-width:420px;padding:22px 20px 14px;border-radius:var(--r);background:var(--card);border:2px solid var(--accent);box-shadow:0 10px 40px rgba(0,0,0,.4)">' +
+    '<div id="nudge-t" style="font-family:var(--display);font-weight:700;font-size:1.25rem;margin-bottom:8px">Got a suggestion?</div>' +
+    '<div style="font-size:1rem;line-height:1.5">Found a mistake or have an idea to make this better? It takes under a minute.</div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px;margin-top:14px"><button class="btn primary block" data-act="nudgego">Send a note</button><button class="link" data-act="nudgeclose" style="align-self:center">Not now</button></div></div></div>';
 }
 
 function renderResults(){
