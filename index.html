@@ -93,7 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .grpbox>summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .grpbox>summary::-webkit-details-marker{display:none}
 .grpbox>summary::before{content:'▸';flex:none;width:48px;text-align:center;color:var(--accent);font-size:1.5rem;transition:transform .15s}
-.grpbox[open]>summary::before{transform:rotate(90deg)}
+.grpbox[open]>summary{min-height:52px;padding-top:8px;padding-bottom:8px;font-size:1rem}
+.grpbox[open]>summary::before{transform:rotate(90deg);font-size:1.25rem}
 .grpbox>summary .gn{flex:1}
 .grpbox>summary .gc{flex:none;font-weight:600;font-size:0.8125rem;color:var(--muted);text-align:right}
 .grpbox .gbody{padding:0 10px 10px}
@@ -254,7 +255,7 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 65;
+const APP_VERSION = 66;
 const APP_UPDATED = '2026-12-15';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
