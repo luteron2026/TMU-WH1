@@ -7,7 +7,7 @@ module.exports = function(root, DATA){
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const a = html.indexOf('/* ===== ANSWER CHECKING AND GUIDE NOTES ====='), b = html.indexOf('/* ===== END OF TESTED CODE ===== */');
   if(a < 0 || b < a) return ['index.html no longer has the "ANSWER CHECKING AND GUIDE NOTES" … "END OF TESTED CODE" markers'];
-  const F = new Function(html.slice(a, b) + '\nreturn {esc, norm, fillOK, ansText, markDiff, whyBody, whyHtml};')();
+  const F = new Function(html.slice(a, b) + '\nreturn {esc, norm, fillOK, ansText, markDiff, whyBody, whyHtml, gBuildOwners, gAlso};')();
   const same = (name, got, want) => { if(JSON.stringify(got) !== JSON.stringify(want)) fails.push(name + ': expected ' + JSON.stringify(want) + ', got ' + JSON.stringify(got)); };
 
   /* Fill-in answers, marked the generous way. */
@@ -51,6 +51,8 @@ module.exports = function(root, DATA){
   const pairHtml = F.whyBody(pair, null) || '';
   same('guide note: one row per pair', (pairHtml.match(/<li /g) || []).length, 4);
   same('guide note: the wrong pair shows what it goes with', pairHtml.indexOf('<s>Aeneid</s>') > 0 && pairHtml.indexOf('<b>Republic</b>') > 0, true);
+  const owners = F.gBuildOwners([{qs: [pair, {t: 'mc', o: ['Plato -- Republic', 'Homer -- Iliad', 'All of the above are correctly related'], a: 2, q: 'x', why: 'A: related. “Plato” goes with “Republic.” B: related. “Homer” goes with “Iliad.”'}]}]);
+  same('guide note: owners are learned from the other pairs', owners.republic, ['Plato']);
   same('guide note: unknown wording falls back to plain text', F.whyHtml({t: 'tf', a: true, q: 'x', why: 'Just <so>.'}), '<div class="guide"><small>From the study guide</small><p>Just &lt;so&gt;.</p></div>');
 
   /* Every real question: the note must lay out without an error, and the wordings the layout is built for must be recognised. */
