@@ -257,8 +257,8 @@ select.field{min-height:48px}
 <div id="app"></div>
 <script>
 /* On every update, run: node tools/check.js --release   It raises APP_VERSION here and "version" in version.json together, and sets APP_UPDATED to today (see README). */
-const APP_VERSION = 73;
-const APP_UPDATED = '2026-12-15';
+const APP_VERSION = 75;
+const APP_UPDATED = '2026-12-19';
 /* The number shown on the menu, like "v37.19". The part after the dot is worked out from APP_VERSION,
    so it changes to a new number from 01 to 99 on every update and everyone sees the same one. */
 const APP_VERSION_LABEL = APP_VERSION + '.' + String((Math.imul(APP_VERSION, 2654435761) >>> 0) % 99 + 1).padStart(2, '0');
@@ -550,7 +550,10 @@ function gPair(q, k, text){
   if(at < 0) return {x, z, y: null};
   return {x, z, y: rest.slice(0, at).replace(/(,”|”,)$/, '')};
 }
-function gPairBad(p){ return '<b>' + esc(p.x) + '</b> — <s>' + esc(p.z) + '</s><div class="gfix"><span class="gl">Goes with</span> <b>' + esc(p.y) + '</b></div>' + gAlso(p); }
+function gPairBad(p, q){
+  return '<b>' + esc(p.x) + '</b> — <s>' + esc(p.z) + '</s>' +
+    '<div class="gfix"><span class="gl">Right</span> <b>' + esc(p.x) + '</b> goes with <b>' + esc(p.y) + '</b></div>' + gAlso(p, q);
+}
 /* Who or what a phrase belongs to, learned from every pair and match in every question: the wrong half of a
    "not correctly related" pair is usually the right half of another term, and the note says which one. */
 function gPairRows(q){
@@ -602,21 +605,97 @@ function gOwnersOf(z, x){
   const key = gKey(z);
   let who = gOwnerMap[key] || [];
   /* The same fact worded a little differently elsewhere, e.g. “Prince of Humanists” inside “Dutch scholar referred to as the “Prince of Humanists””. */
-  if(!who.filter(n => n !== x).length && key.length >= 14){
+  if(!who.filter(n => n !== x).length && key.length >= 8){
     who = [];
-    Object.keys(gOwnerMap).forEach(k => { if(k !== key && (k.indexOf(key) >= 0 || (k.length >= 14 && key.indexOf(k) >= 0))) gOwnerMap[k].forEach(n => { if(who.indexOf(n) < 0) who.push(n); }); });
+    Object.keys(gOwnerMap).forEach(k => { if(k !== key && (k.indexOf(key) >= 0 || (k.length >= 8 && key.indexOf(k) >= 0))) gOwnerMap[k].forEach(n => { if(who.indexOf(n) < 0) who.push(n); }); });
   }
   return who.filter(n => n !== x && x.indexOf(n) < 0 && n.indexOf(x) < 0 && !who.some(o => o !== n && o !== x && o.indexOf(n) >= 0));
 }
-function gAlso(p){
-  const who = gOwnersOf(p.z, p.x).slice(0, 3);
-  if(!who.length) return '';
-  return '<div class="gwho"><span class="gl">That one belongs to</span> <b>' + who.map(esc).join('</b>, <b>') + '</b><div class="gq">' + (/^“/.test(p.z) ? esc(p.z) : '“' + esc(p.z) + '”') + '</div></div>';
+/* The line under a wrong answer that says where the wrong part comes from. The question may name it itself
+   (q.own = [["wrong part", "who it goes with"]]); otherwise it is found among the other questions. */
+function gWrongLine(z, x, q){
+  z = z.replace(/^(?:the|a|an) /i, '');
+  if(q && Array.isArray(q.own) && q.own.length)
+    return q.own.slice(0, 2).map(o => '<div class="gwho"><span class="gl">Wrong part</span> “' + esc(o[0]) + '” goes with <b>' + esc(o[1]) + '</b></div>').join('');
+  const who = gOwnersOf(z, x).slice(0, 3);
+  const quote = /^“/.test(z) ? esc(z) : '“' + esc(z) + '”';
+  if(who.length) return '<div class="gwho"><span class="gl">Wrong part</span> ' + quote + ' goes with <b>' + who.map(esc).join('</b>, <b>') + '</b></div>';
+  const src = gSourceOf(z);
+  return src ? '<div class="gwho"><span class="gl">Wrong part</span> ' + quote + ' comes from the guide line: <span class="gq">' + esc(src) + '</span></div>' : '';
+}
+function gAlso(p, q){ return gWrongLine(p.z, p.x, q); }
+/* The words a wrong statement changed: the longest run of its own words that the guide's wording does not have. */
+const G_WEAK = {a:1, an:1, the:1, was:1, were:1, is:1, are:1, of:1, in:1, to:1, by:1, on:1, for:1, with:1, as:1, at:1, and:1, that:1, had:1, has:1, be:1, been:1, became:1, from:1, it:1};
+function gChanged(wrong, fix){
+  const A = gWords(wrong), B = gWords(fix), ka = A.map(gKey), kb = B.map(gKey);
+  if(!A.length || !B.length) return '';
+  const win = Math.min(A.length, B.length + 4);
+  let best = null, at = 0;
+  for(let st = 0; st + win <= A.length; st++){
+    const r = gLcs(ka.slice(st, st + win), kb);
+    if(!best || r.len > best.len){ best = r; at = st; }
+  }
+  let run = [], cur = [];
+  for(let i = 0; i < win; i++){
+    const w = A[at + i], k = ka[at + i];
+    if(!k || best.keep[i]){ if(cur.length){ if(cur.join(' ').length > run.join(' ').length) run = cur; cur = []; } continue; }
+    if(G_WEAK[k]) continue;
+    cur.push(w);
+  }
+  if(cur.join(' ').length > run.join(' ').length) run = cur;
+  if(!run.length || run.length > 8) return '';
+  return run.join(' ').replace(/^[“"(]+|[”".,;:)]+$/g, '');
+}
+let gStatements = null;
+/* Every guide statement the questions state as true: the guide's own wording in the notes, the true choices and clauses. */
+function gBuildStatements(list){
+  const out = [], seen = {};
+  const add = t => { t = gNoDot(String(t || '').trim()); const k = gKey(t); if(t.length >= 12 && !seen[k]){ seen[k] = 1; out.push({t, k}); } };
+  (list || []).forEach(zz => (zz.qs || []).forEach(q => {
+    try{
+      const w = q.why || '';
+      let m;
+      if(q.t === 'mc' && !q.items && q.a < 4 && (m = /The (?:study )?guide says: ([\s\S]*)$/.exec(w))) add(m[1]);
+      if(q.t === 'mc' && !q.items && q.a === 4 && Array.isArray(q.o) && /FALSE/.test(q.q)) q.o.slice(0, 4).forEach(add);
+      if(q.t === 'mc' && !q.items && q.a < 4 && /FALSE/.test(q.q)) q.o.slice(0, 4).forEach((o, i) => { if(i !== q.a) add(o); });
+      if(q.t === 'tf'){
+        const re = /Clause \d+: (?:True \(([\s\S]*?)\)|False\. The (?:study )?guide says: ([\s\S]*?))(?= Clause \d+: | One false clause| The whole statement|$)/g;
+        while((m = re.exec(w))) add(m[1] || m[2]);
+        if((m = /^False\. The (?:study )?guide says: ([\s\S]*)$/.exec(w))) add(m[1]);
+        if(q.a && !/^Clause/.test(w) && !/Regarding|:/.test(q.q)) add(q.q);
+      }
+    }catch(e){}
+  }));
+  return out;
+}
+function gSourceOf(z){
+  if(!gStatements) gStatements = gBuildStatements(typeof DATA !== 'undefined' ? DATA : []);
+  const zw = gWords(z).map(gKey).filter(Boolean), zs = ' ' + zw.join(' ') + ' ';
+  if(!zw.length || zs.length < 7) return '';
+  const hit = gStatements.filter(s => (' ' + gWords(s.t).map(gKey).filter(Boolean).join(' ') + ' ').indexOf(zs) >= 0).sort((a, b) => a.t.length - b.t.length)[0];
+  return hit ? hit.t : '';
 }
 /* A false "Term – phrase" statement: say who the phrase really belongs to. */
 function gDashAlso(text){
   const m = /^(.+?) [–-]{1,2} (.+)$/.exec(text || '');
   return m ? gAlso({x: m[1], z: m[2]}) : '';
+}
+/* The "wrong part" line for a false statement or clause. A statement with two clauses is cut apart first, so only
+   the clause that matches the guide's wording is compared. */
+function gFalseAlso(q, wrong, fix){
+  try{
+    if(q && Array.isArray(q.own) && q.own.length) return gWrongLine('', '', q);
+    let t = wrong;
+    const parts = t.replace(/^[A-Z][^:;,]{0,40}: /, '').split(/; moreover, |; in addition, |, while |, and | because /);
+    if(parts.length > 1){
+      const fk = gWords(fix).map(gKey);
+      let best = null;
+      parts.forEach(c => { const r = gLcs(gWords(c).map(gKey), fk).len; if(!best || r > best.r) best = {r, c}; });
+      if(best) t = best.c;
+    }
+    const z = gChanged(t, fix);
+    return z ? gWrongLine(z, '', q) : gDashAlso(wrong);
+  }catch(e){ return ''; }
 }
 function whyBody(q, oo){
   const w = q.why || '';
@@ -625,18 +704,18 @@ function whyBody(q, oo){
     const rows = (gPairRows(q) || []).map(r => ({k: r.k, pos: oo ? oo.indexOf(r.k) : r.k, bad: r.bad, p: r.p}));
     if(!rows.length) return null;
     rows.sort((a, b) => a.pos - b.pos);
-    return '<ul class="glist">' + rows.map(r => gRow(r.bad ? 'no' : 'ok', gLetter(q, oo, r.k), r.bad ? gPairBad(r.p) : '<b>' + esc(r.p.x) + '</b> — ' + esc(r.p.z))).join('') + '</ul>';
+    return '<ul class="glist">' + rows.map(r => gRow(r.bad ? 'no' : 'ok', gLetter(q, oo, r.k), r.bad ? gPairBad(r.p, q) : '<b>' + esc(r.p.x) + '</b> — ' + esc(r.p.z))).join('') + '</ul>';
   }
   if(q.t === 'mc' && q.o[q.a] && q.o[q.a].indexOf(' -- ') > 0){
     const p = gPair(q, q.a, w);
-    return p && p.y ? '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), gPairBad(p)) + '</ul>' : null;
+    return p && p.y ? '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), gPairBad(p, q)) + '</ul>' : null;
   }
   if(q.t === 'tf' && /^Clause 1: /.test(w)){
     const note = / (One false clause makes the whole statement False\.|The whole statement is True only if every clause is True\.)$/.exec(w);
     const parts = (note ? w.slice(0, note.index) : w).split(/\s*Clause \d+: /).slice(1), rows = [];
     for(const part of parts){
       if((m = /^True \(([\s\S]*)\),?$/.exec(part))) rows.push(gRow('ok', 'True', esc(gNoDot(m[1]) + '.')));
-      else if((m = /^False\. The (?:study )?guide says: ([\s\S]*)$/.exec(part))) rows.push(gRow('no', 'False', '<span class="gl">The guide says</span> ' + markDiff(m[1], q.q)));
+      else if((m = /^False\. The (?:study )?guide says: ([\s\S]*)$/.exec(part))) rows.push(gRow('no', 'False', '<span class="gl">The guide says</span> ' + markDiff(m[1], q.q) + gFalseAlso(q, q.q, m[1])));
       else return null;
     }
     return rows.length ? '<ul class="glist wide">' + rows.join('') + '</ul>' + (note ? '<p class="gnote">' + esc(note[1]) + '</p>' : '') : null;
@@ -650,9 +729,9 @@ function whyBody(q, oo){
     }).join('') + '</ul>';
   }
   if(q.t === 'tf' && (m = /^False\. The (?:study )?guide says: ([\s\S]*)$/.exec(w)))
-    return '<p><span class="gl">The guide says</span> ' + markDiff(m[1], q.q) + '</p>';
+    return '<p><span class="gl">The guide says</span> ' + markDiff(m[1], q.q) + '</p>' + gFalseAlso(q, q.q, m[1]);
   if(q.t === 'mc' && q.a < q.o.length - 1 && (m = /^(?:“[\s\S]*” is the false one\. )?The (?:study )?guide says: ([\s\S]*)$/.exec(w)))
-    return '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), '<s>' + esc(q.o[q.a]) + '</s><div class="gfix"><span class="gl">The guide says</span> ' + markDiff(m[1], q.o[q.a]) + '</div>' + gDashAlso(q.o[q.a])) + '</ul>';
+    return '<ul class="glist">' + gRow('no', gLetter(q, oo, q.a), '<s>' + esc(q.o[q.a]) + '</s><div class="gfix"><span class="gl">The guide says</span> ' + markDiff(m[1], q.o[q.a]) + '</div>' + gFalseAlso(q, q.o[q.a], m[1])) + '</ul>';
   return null;
 }
 function whyHtml(q, oo, label){
