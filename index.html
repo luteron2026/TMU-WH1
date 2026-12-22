@@ -287,6 +287,8 @@ function saveBest(id, score, total){
   }catch(e){}
 }
 
+/* Sets marked "hidden":true in questions.js are kept in the file but not shown. */
+for(let i = DATA.length - 1; i >= 0; i--) if(DATA[i].hidden) DATA.splice(i, 1);
 const MK = 'wh1_missed_v1';
 function loadMissed(){ try{ return JSON.parse(localStorage.getItem(MK) || '{}') || {}; }catch(e){ return {}; } }
 function saveMissed(m){ try{ localStorage.setItem(MK, JSON.stringify(m)); }catch(e){} }
